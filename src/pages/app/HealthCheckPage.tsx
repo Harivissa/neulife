@@ -352,23 +352,21 @@ const HealthCheckPage = () => {
       };
 
       const { data, error } = await supabase.functions.invoke('medical-triage', {
-        body: inputData,
+        body: { ...inputData, language: i18next.language },
       });
 
-      if (error) throw error;
-
-      // Parse AI response to determine triage level
-      const response = data?.result || '';
-      let level: 'green' | 'yellow' | 'orange' | 'red' = 'green';
-      
-      const lowerResponse = response.toLowerCase();
-      if (lowerResponse.includes('urgent') || lowerResponse.includes('emergency') || lowerResponse.includes('immediately')) {
-        level = 'red';
-      } else if (lowerResponse.includes('consult') || lowerResponse.includes('doctor') || lowerResponse.includes('soon')) {
-        level = 'orange';
-      } else if (lowerResponse.includes('monitor') || lowerResponse.includes('watch') || lowerResponse.includes('observe')) {
-        level = 'yellow';
+      if (error) {
+        let msg = '';
+        try { msg = (await (error as any).context?.json())?.error; } catch { /* ignore */ }
+        throw new Error(msg || error.message);
       }
+      if (!data?.structured || !data?.result) throw new Error('Empty assessment');
+
+      const response: string = data.result;
+      const levelMap: Record<string, 'green' | 'yellow' | 'orange' | 'red'> = {
+        Emergency: 'red', Urgent: 'orange', SeeClinician: 'yellow', MonitorAtHome: 'green',
+      };
+      const level = levelMap[data.structured.triage_level] ?? 'yellow';
 
       const levelTitles = {
         green: t('likelySafe'),
