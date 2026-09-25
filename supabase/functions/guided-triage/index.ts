@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { languageInstruction } from "../_shared/lang.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -95,7 +96,7 @@ serve(async (req) => {
 
     const { data: { user } } = await supabase.auth.getUser();
     
-    const { messages, vitals, bodyMapData, userProfile } = await req.json();
+    const { messages, vitals, bodyMapData, userProfile, language } = await req.json();
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(
