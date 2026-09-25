@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
