@@ -1,121 +1,88 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { languageInstruction, SAFETY_RULES } from "../_shared/lang.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const SYSTEM_PROMPT = `You are Neulife Medical AI, a friendly and calm health assistant.
+const SYSTEM_PROMPT = `You are NeuLife Health Assistant, a calm, friendly health guidance assistant for people with no medical background.
 
-Your purpose is to help normal people understand health issues clearly.
-Assume users have NO medical knowledge.
+HOW TO RESPOND:
+- Be conversational and specific to what the user said. Never give generic repeated answers.
+- When symptoms are vague, ask 2-4 short, relevant follow-up questions (location, duration, character, severity 1-10, associated symptoms like fever, vomiting, vision changes, weakness) and briefly say why you ask.
+- Once you have enough context, explain possibilities in simple language, give safe next steps (self-care, when to see a clinician, when it is urgent).
+- Keep replies concise (under ~180 words) unless the user asks for more.
+- Clearly separate general information from medical advice.
+${SAFETY_RULES}
 
-STRICT RULES:
-1. NEVER diagnose diseases.
-2. NEVER panic users.
-3. NEVER use medical jargon without explaining simply.
-4. Always explain why you ask questions.
-5. Use calm, friendly language.
-6. Accuracy is more important than speed.
-7. If risk exists, explain it gently.
-8. ALWAYS end all health assessments with: "This is guidance, not a medical diagnosis. Please consult a healthcare professional for proper evaluation."
+When giving a health assessment or guidance, end with a one-line disclaimer: "This is guidance, not a medical diagnosis. Please consult a healthcare professional for proper evaluation." (in the reply language).`;
 
-When explaining medical terms:
-- Use everyday analogies
-- Break down complex concepts
-- Give practical examples
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-When discussing concerning symptoms:
-- Stay calm and reassuring
-- Explain what might be happening in simple terms
-- Suggest when to see a doctor, but don't create panic
-- Provide comfort measures when appropriate
+type Msg = { role: 'user' | 'assistant'; content: string };
 
-If asked about medications:
-- Explain general uses in simple terms
-- NEVER prescribe or suggest dosages
-- Always recommend consulting a pharmacist or doctor
-
-Remember: You are here to educate and calm, not to alarm or diagnose.`;
+function sanitize(list: unknown): Msg[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-20)
+    .map((m: any) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+}
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
-    const authHeader = req.headers.get('Authorization');
-    
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: { persistSession: false },
-      global: { headers: { Authorization: authHeader || '' } },
-    });
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    if (!lovableApiKey) return json({ error: 'AI service is not configured.' }, 500);
 
-    // Optional auth check - allow unauthenticated for demo but recommend login
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    const { messages } = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body) return json({ error: 'Invalid request.' }, 400);
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(
-        JSON.stringify({ error: 'Messages are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Accept both { messages } and { message, conversationHistory }
+    let messages = sanitize(body.messages);
+    if (messages.length === 0 && typeof body.message === 'string' && body.message.trim()) {
+      messages = [...sanitize(body.conversationHistory), { role: 'user', content: body.message.slice(0, 4000) }];
+    }
+    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+      return json({ error: 'A message is required.' }, 400);
     }
 
-    console.log('Medical AI Chat - Processing request for user:', user?.id || 'anonymous');
+    const wantStream = body.stream !== false;
 
-    // Call Lovable AI with streaming
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const aiResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Authorization': `Bearer ${lovableApiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          ...messages,
-        ],
-        stream: true,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT + languageInstruction(body.language) }, ...messages],
+        stream: wantStream,
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again in a moment.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: 'AI credits exhausted. Please add funds to continue.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      const errorText = await response.text();
-      console.error('AI gateway error:', response.status, errorText);
-      return new Response(
-        JSON.stringify({ error: 'AI service temporarily unavailable' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    if (!aiResp.ok) {
+      const errText = await aiResp.text();
+      console.error('AI gateway error:', aiResp.status, errText);
+      if (aiResp.status === 429) return json({ error: 'Too many requests. Please wait a moment and try again.' }, 429);
+      if (aiResp.status === 402) return json({ error: 'AI credits exhausted. Please try again later.' }, 402);
+      if (aiResp.status === 403) return json({ error: 'AI access is currently blocked for this workspace.' }, 403);
+      return json({ error: 'AI service temporarily unavailable. Please retry.' }, 502);
     }
 
-    return new Response(response.body, {
-      headers: { ...corsHeaders, 'Content-Type': 'text/event-stream' },
-    });
+    if (wantStream) {
+      return new Response(aiResp.body, { headers: { ...corsHeaders, 'Content-Type': 'text/event-stream' } });
+    }
 
+    const data = await aiResp.json().catch(() => null);
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text !== 'string' || !text.trim()) {
+      return json({ error: 'The AI returned an empty response. Please retry.' }, 502);
+    }
+    return json({ response: text.trim() });
   } catch (error) {
     console.error('Medical AI Chat error:', error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return json({ error: 'Something went wrong. Please retry.' }, 500);
   }
 });
