@@ -146,7 +146,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
         messages: [
-          { role: 'system', content: fullSystemPrompt },
+          { role: 'system', content: fullSystemPrompt + languageInstruction(language) },
           ...messages,
         ],
         stream: true,
