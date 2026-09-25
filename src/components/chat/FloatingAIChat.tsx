@@ -23,7 +23,7 @@ interface Message {
 }
 
 export const FloatingAIChat = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -56,10 +56,16 @@ export const FloatingAIChat = () => {
             role: m.role,
             content: m.content,
           })),
+          language: i18n.language,
+          stream: false,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        let msg = "";
+        try { msg = (await (error as any).context?.json())?.error; } catch { /* ignore */ }
+        throw new Error(msg || error.message);
+      }
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -75,7 +81,7 @@ export const FloatingAIChat = () => {
         {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: t("chat.errorResponse", "I'm having trouble responding. Please try again."),
+          content: (error instanceof Error && error.message) || t("chat.errorResponse", "I am having trouble responding. Please try again."),
         },
       ]);
     } finally {

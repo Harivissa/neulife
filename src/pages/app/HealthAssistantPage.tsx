@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useState, useRef, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -115,6 +116,7 @@ const HealthAssistantPage = () => {
         vitals: collectedVitals,
         bodyMapData,
         userProfile: profile ? { age: profile.age, sex: profile.sex } : null,
+        language: i18next.language,
       }),
     });
 

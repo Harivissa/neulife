@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Mic, Square, Loader2, AlertCircle } from 'lucide-react';
@@ -72,7 +73,7 @@ export function SafeVoiceInput({
 
         const { data, error: apiError } = await supabase.functions.invoke(
           'speech-to-text',
-          { body: { audio: base64Audio } }
+          { body: { audio: base64Audio, language: i18next.language } }
         );
 
         if (apiError) throw apiError;

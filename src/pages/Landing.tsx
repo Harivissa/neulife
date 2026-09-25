@@ -783,10 +783,10 @@ const Landing = () => {
               <Card className="p-8 bg-card border-border/50 hover:shadow-xl transition-shadow text-center h-full flex flex-col justify-center">
                 <h3 className="text-xl font-bold text-foreground mb-1">Michelle Manda</h3>
                 <p className="text-sm text-secondary font-medium mb-4">
-                  Medical Research & Healthcare Innovation
+                  MBBS Student | Medical Research & Healthcare Innovation
                 </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Passionate about medicine and patient-centered healthcare, with an interest in combining medical insight and technology to improve healthcare accessibility.
+                  Passionate about medicine and patient-centered healthcare, with an interest in combining medical knowledge and technology to improve healthcare accessibility.
                 </p>
               </Card>
             </motion.div>
