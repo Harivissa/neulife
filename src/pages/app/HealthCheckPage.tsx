@@ -388,7 +388,7 @@ const HealthCheckPage = () => {
 
       // Save assessment to database
       if (user) {
-        await supabase.from('assessments').insert([{
+        const { error: saveError } = await supabase.from('assessments').insert([{
           user_id: user.id,
           input_data: inputData as any,
           ai_result: { result: response, level, structured: data.structured } as any,
@@ -396,12 +396,19 @@ const HealthCheckPage = () => {
           confidence: assessmentConfidence,
           easy_text: response,
         }]);
+        if (saveError) {
+          console.error('Assessment save error:', saveError);
+          toast.warning(t('assessmentNotSaved', 'Assessment shown but could not be saved to your history.'));
+        }
       }
 
-      toast.success('Assessment completed!');
+      toast.success(t('assessmentCompleted', 'Assessment completed!'));
     } catch (error) {
       console.error('Triage error:', error);
-      toast.error('Failed to generate assessment. Please try again.');
+      toast.error(
+        error instanceof Error && error.message ? error.message : t('assessmentFailed', 'Failed to generate assessment. Please try again.'),
+        { action: { label: t('retry', 'Retry'), onClick: () => generateTriage() } }
+      );
     } finally {
       setIsGenerating(false);
     }

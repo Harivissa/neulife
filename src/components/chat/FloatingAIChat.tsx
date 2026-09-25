@@ -56,10 +56,16 @@ export const FloatingAIChat = () => {
             role: m.role,
             content: m.content,
           })),
+          language: i18n.language,
+          stream: false,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        let msg = "";
+        try { msg = (await (error as any).context?.json())?.error; } catch { /* ignore */ }
+        throw new Error(msg || error.message);
+      }
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
