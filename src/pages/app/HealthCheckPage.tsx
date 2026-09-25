@@ -391,7 +391,7 @@ const HealthCheckPage = () => {
         await supabase.from('assessments').insert([{
           user_id: user.id,
           input_data: inputData as any,
-          ai_result: { result: response, level } as any,
+          ai_result: { result: response, level, structured: data.structured } as any,
           triage_level: level,
           confidence: assessmentConfidence,
           easy_text: response,
