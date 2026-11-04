@@ -21,14 +21,17 @@ serve(async (req) => {
 
     console.log('Generating speech for text:', text.substring(0, 50));
 
-    const response = await fetch('https://api.openai.com/v1/audio/speech', {
+    // Routed through the Lovable AI Gateway (LOVABLE_API_KEY) instead of a
+    // direct OpenAI key, so billing follows the workspace AI allocation.
+    // Omitting stream_format returns a buffered mp3 audio response.
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/audio/speech', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
+        'Authorization': `Bearer ${Deno.env.get('LOVABLE_API_KEY')}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'tts-1',
+        model: 'openai/gpt-4o-mini-tts',
         input: text,
         voice: voice,
         response_format: 'mp3',
@@ -36,8 +39,9 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error?.message || 'Failed to generate speech');
+      const errorText = await response.text();
+      console.error('Text-to-speech gateway error:', response.status, errorText);
+      throw new Error(`Text-to-speech error: ${errorText}`);
     }
 
     const arrayBuffer = await response.arrayBuffer();
@@ -47,10 +51,10 @@ serve(async (req) => {
     console.log('Speech generated successfully');
 
     return new Response(
-      JSON.stringify({ audioContent: base64Audio }),
+      JSON.stringify({ audioContent: base64Audio, mimeType: 'audio/mpeg' }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      },
+      }
     );
   } catch (error) {
     console.error('Error:', error);
@@ -58,9 +62,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ error: errorMessage }),
       {
-        status: 400,
+        status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      },
+      }
     );
   }
 });
