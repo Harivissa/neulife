@@ -16,37 +16,38 @@ export type Database = {
     Tables: {
       assessments: {
         Row: {
-          ai_result: Json
+          ai_result: NonNullable<Json>
           confidence: number | null
           created_at: string | null
           easy_text: string | null
           hcid: string | null
           id: string
-          input_data: Json
+          input_data: NonNullable<Json>
           professional_text: string | null
           triage_level: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          ai_result: Json
+          ai_result: NonNullable<Json>
           confidence?: number | null
           created_at?: string | null
           easy_text?: string | null
           hcid?: string | null
           id?: string
-          input_data: Json
+          input_data: NonNullable<Json>
           professional_text?: string | null
           triage_level?: string | null
           user_id: string
         }
         Update: {
-          ai_result?: Json
+          ai_result?: NonNullable<Json>
           confidence?: number | null
           created_at?: string | null
           easy_text?: string | null
           hcid?: string | null
           id?: string
-          input_data?: Json
+          input_data?: NonNullable<Json>
           professional_text?: string | null
           triage_level?: string | null
           user_id?: string
@@ -79,6 +80,7 @@ export type Database = {
           revoked_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consent_given?: boolean
           consent_text?: string | null
@@ -109,6 +111,7 @@ export type Database = {
           message: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -136,6 +139,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           hcid: string
@@ -169,6 +173,7 @@ export type Database = {
           source: string | null
           summary: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_timestamp?: string | null
@@ -212,6 +217,7 @@ export type Database = {
           user_id: string
           vitals: Json | null
         }
+        ComputedFields: never
         Insert: {
           body_coordinates?: Json | null
           created_at?: string
@@ -248,6 +254,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hcid: string
@@ -280,6 +287,7 @@ export type Database = {
           sex: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           created_at?: string | null
@@ -311,6 +319,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
