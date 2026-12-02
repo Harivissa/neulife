@@ -1,0 +1,1 @@
+Use Lovable Database migrations for database schema and policy changes so applied security rules stay recorded with the project.
