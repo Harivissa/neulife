@@ -13,8 +13,12 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { VoiceAssistant } from "@/components/VoiceAssistant";
 import { useTranslation } from "react-i18next";
-import QRCode from "react-qr-code";
+import * as QRCodeModule from "react-qr-code";
 import { Footer } from "@/components/layout/Footer";
+
+const QRCode = (QRCodeModule as unknown as {
+  QRCode: typeof QRCodeModule.default;
+}).QRCode;
 
 const Dashboard = () => {
   const navigate = useNavigate();

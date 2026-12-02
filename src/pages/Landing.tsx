@@ -13,7 +13,7 @@ import {
   Building2, Phone, ArrowRight, ChevronRight, Mail, MapPin, 
   Calendar, QrCode, UserCheck
 } from "lucide-react";
-import QRCode from "react-qr-code";
+import * as QRCodeModule from "react-qr-code";
 import { useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -23,6 +23,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import AuthModal from "@/components/AuthModal";
 import { FloatingAIChat } from "@/components/chat";
+
+const QRCode = (QRCodeModule as unknown as {
+  QRCode: typeof QRCodeModule.default;
+}).QRCode;
 
 // Animation variants for scroll reveal
 const fadeInUp = {

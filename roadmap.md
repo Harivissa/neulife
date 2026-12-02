@@ -1,5 +1,6 @@
 # NeuLife production-readiness roadmap
 
+- [x] Resolve QR rendering across Landing, Dashboard, and Health Card.
 - [x] Fix the public contact submission policy and enable leaked-password protection.
 - [ ] Audit current app flows, backend policies, edge functions, accessibility, and diagnostics against the uploaded specification.
 - [ ] Fix highest-risk verified issues in triage safety/validation/storage and health-record/QR access.

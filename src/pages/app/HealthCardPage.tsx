@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import QRCode from 'react-qr-code';
+import * as QRCodeModule from 'react-qr-code';
 import { useHealthStorage, VitalReading } from '@/hooks/useHealthStorage';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,10 @@ import { useMedicalQR } from '@/hooks/useMedicalQR';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+
+const QRCode = (QRCodeModule as unknown as {
+  QRCode: typeof QRCodeModule.default;
+}).QRCode;
 
 const getVitalIcon = (type: VitalReading['type']) => {
   switch (type) {
