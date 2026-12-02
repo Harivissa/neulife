@@ -1,5 +1,6 @@
 # NeuLife production-readiness roadmap
 
+- [ ] Apply the uploaded premium design brief across the existing NeuLife experience.
 - [x] Resolve QR rendering across Landing, Dashboard, and Health Card.
 - [x] Fix the public contact submission policy and enable leaked-password protection.
 - [ ] Audit current app flows, backend policies, edge functions, accessibility, and diagnostics against the uploaded specification.
